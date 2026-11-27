@@ -4,7 +4,7 @@ local M = {}
 
 M.COLOURS = {
   dead = { 155, 155, 155 },
-  ours = { 255, 130, 130 },      -- claimed by us or our party
+  ours = { 255, 255, 255 },      -- claimed by us or our party (the addon's was a pink, 255 130 130)
   alliance = { 255, 142, 205 },  -- claimed by the alliance's other parties
   ally = { 102, 255, 255 },      -- a party or alliance member, or one of their pets
   player = { 255, 255, 255 },
@@ -68,7 +68,7 @@ local DEMO = {
 function M.demo(bar)
   local d = DEMO[bar]
   return { name = d.name, hpp = d.hpp, dist = d.dist, target_type = d.target_type, action = "Action Name",
-    enmity = { name = "Mob Target", colour = M.COLOURS.ally }, tint = { 255, 180, 180 } }
+    enmity = { name = "Mob Target", colour = M.COLOURS.ally }, tint = M.COLOURS.ours }
 end
 
 return M

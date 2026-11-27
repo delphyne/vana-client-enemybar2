@@ -15,14 +15,23 @@
 - The per-bar settings in `mod.toml` are four copies of one block (target, subtarget, focustarget, aggro): change
   all four together.
 - The Windower addon (github.com/AkadenTK/enemybar2; a checkout is at `../windower-Lua/addons/enemybar2`) is the model
-  for behaviour and its messages; the README lists where the port differs. The images in `img/` are the addon's,
-  unchanged, and `LICENSE` carries its notice: keep both.
+  for behaviour and its messages; the README lists where the port differs. The marker, arrow and icons in `img/` are the
+  addon's, unchanged, and `LICENSE` carries its notice: keep both.
+- The look is xivbar's (`../vana-client-xivbar`; the user asked for enemybar2 to "look and feel like xivbar" while
+  keeping what it does). `img/themes/` is made by `tools/themes.py` from that repo's `themes/`: do not edit those
+  images by hand, and keep the tool's columns and `THEMES` in `lib/layout.lua` in step. `lib/ease.lua` is xivbar's
+  with `target` clamped; `LICENSE` carries xivbar's notice too.
+- A bar's place (`storage.account.pos`, `//eb set pos`) is the top left corner of an ffxiv frame; the fill starts 4
+  in and 2 down in every theme, so changing the theme does not move the fills. A Width setting is the frame's
+  (fill + 9); `init.lua` turns it into the fill's width, which is what `lib/layout.lua` works in. The target bar
+  defaults to 460 wide and centred because the user wants it to span xivbar (frames at 11 to 470 of its 472) at the
+  same Size.
 - The sub-target bar needs a client with `game.entity_by_tag("<st>")` and `game.player().main_target`: our fork's
   `lua-subtarget-tag` branch (not upstream yet). Without them `subtarget()` in `init.lua` gives nil and the bar only
   shows in setup mode. While the 3D sub-target prompt is up, the client's `game.target()` is the prompt's pick, so
   the target bar reads `main_target` then.
-- Nothing here has been seen in the game yet: the text sizes and places were worked out from the addon's numbers, not
-  from a screenshot.
+- Nothing here has been seen in the game yet: the text sizes and places were worked out from the addons' numbers, not
+  from a screenshot. The first things to check on screen are the name and HP texts against the label and the bar.
 - The sibling ports (`../vana-client-xivbar`, `../vana-client-pop`, `../vana-client-randommount`,
   `../vana-client-ahbuddy`) share this layout: keep the Makefile, `tools/` and `test/run.lua` in step.
 - The client logs to `vana-client.log` in its data folder (Lua errors included).

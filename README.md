@@ -2,14 +2,20 @@
 
 Enemy Bar for [vana-client](https://github.com/lenonk/vana-client): a large HP bar for your target, with more bars for
 the sub-target, a focus target of your choice, and the monsters that are after your party. It is a port of the
-Windower addon [enemybar2](https://github.com/AkadenTK/enemybar2) by mmckee and akaden, and uses that addon's images.
+Windower addon [enemybar2](https://github.com/AkadenTK/enemybar2) by mmckee and akaden, drawn in the look of
+[xivbar](https://github.com/Windower/Lua/tree/live/addons/xivbar) by Edeon so it sits with
+[vana-client-xivbar](https://github.com/delphyne/vana-client-xivbar): the same themed frames, the same text, and
+fills that slide to their value.
 
 ## What it does
 
 - **Four kinds of bar.** The target, the sub-target, a focus target, and a stack of "aggro" bars: one for each
   monster that has traded actions with your party or alliance, lowest HP first, with the ones that are asleep,
   petrified or terrorised at the end.
-- **Whose it is, by colour.** A name is red when you or your party hold the claim, pink for the alliance's other
+- **XIV Bar's look.** Each bar is one of xivbar's frames, in the `ffxiv`, `ffxi` or `ffxiv-legacy` theme, stretched
+  to the bar's width, with the name and the HP beneath it where xivbar puts its numbers. The fill slides to a new
+  value rather than jumping, and keeps the bar's own colour.
+- **Whose it is, by colour.** A name is white when you or your party hold the claim, pink for the alliance's other
   parties, purple for somebody else, yellow when unclaimed, cyan for party and alliance members and their pets, white
   for other players, green for NPCs, grey when dead.
 - **Optional extras on each bar**, all off until you switch them on:
@@ -53,21 +59,22 @@ In the Mods window (`/lua settings enemybar2`), or with `/lua set enemybar2 <key
 these with `//eb set`; a vana-client mod cannot change its own settings, so here `//eb set width target 500` answers
 with the line to type: `/lua set enemybar2 target_width 500`.
 
-Two settings are shared by every bar:
+Three settings are shared by every bar:
 
 | Setting | Key | Default | What it does |
 | --- | --- | --- | --- |
 | Size | `scale` | 1.0 | The bars' size, as a multiple of the interface's own scale. |
-| Font | `font` | `Bold` | `UI` (the interface's own), `Game`, `Regular` or `Bold`. |
+| Theme | `theme` | `ffxiv` | The bars' art: `ffxiv`, `ffxi` or `ffxiv-legacy`, as in XIV Bar. |
+| Font | `font` | `UI` | `UI` (the interface's own), `Game`, `Regular` or `Bold`. |
 
 Each bar has its own copy of the rest; `<bar>` in a key is `target`, `subtarget`, `focustarget` or `aggro`:
 
 | Setting | Key | Addon's name | What it does |
 | --- | --- | --- | --- |
 | Bar | `<bar>_show` | `show` | Shows the bar. |
-| Width | `<bar>_width` | `width` | The bar's width. |
-| Colour | `<bar>_colour` | `color` | The bar's colour, as `[r, g, b, a]`. |
-| Font Size | `<bar>_font_size` | `font_size` | The size of the name; the action and the distance are a little smaller. |
+| Width | `<bar>_width` | `width` | The width of the bar's frame; the fill inside is 9 narrower. XIV Bar is 460 wide (410 compact). |
+| Colour | `<bar>_colour` | `color` | The colour of the bar's fill, as `[r, g, b, a]`; the alpha fades the whole bar. |
+| Font Size | `<bar>_font_size` | `font_size` | The size of the name and the HP; the action and the distance are a little smaller. |
 | Distance | `<bar>_show_dist` | `show_dist` | The distance, left of the bar. |
 | Its Target | `<bar>_show_target` | `show_target` | Who it is after, right of the bar. |
 | Target Marker | `<bar>_show_target_icon` | `show_target_icon` | A red marker on your target's bar, a blue one on your sub-target's. |
@@ -76,7 +83,7 @@ Each bar has its own copy of the rest; `<bar>` in a key is `target`, `subtarget`
 
 | Bar | Shown | Width | Colour | Font size |
 | --- | --- | --- | --- | --- |
-| Target | yes | 600 | red (255, 0, 0) | 14 |
+| Target | yes | 460 | red (255, 0, 0) | 14 |
 | Sub-target | yes | 300 | dark blue (12, 50, 101) | 12 |
 | Focus target | yes | 250 | violet (93, 0, 255) | 12 |
 | Aggro | no | 180 | green (0, 150, 50) | 9 |
@@ -88,6 +95,10 @@ The aggro stack has three more:
 | Bars | `aggro_count` | 6 | How many monsters it shows at most. |
 | Stack | `aggro_stack_dir` | `Down` | Whether the bars stack downwards or upwards from the first. |
 | Spacing | `aggro_stack_padding` | 27 | The distance from one bar to the next. |
+
+**Matching XIV Bar.** The frames are the same art, so at the same Size a bar is exactly as tall and as heavy as XIV
+Bar's, and the target bar's default width (460) makes it span XIV Bar from its left edge to its right. Until you move
+it, the target bar is also centred on the screen, as XIV Bar is. Set both mods' Size to the same number.
 
 Widths and spacing are in the addon's units (Windower's UI pixels), which the client's interface scale and the Size
 setting multiply. Places (`set pos`, and dragging) are window pixels, kept per account in the mod's storage.
@@ -119,13 +130,20 @@ The client's own target window stays as it is, and so does its bundled Target Ba
 
 ## Differences from the Windower addon
 
+- **A monster you or your party have claimed has a white name**, where the addon's was a light red.
+- **The look is xivbar's**, not the addon's flat bar. The frame is the theme's art (with its "HP" label) and is not
+  tinted; the bar's colour tints the fill only, which is 8 high inside a frame 12 high. The name and the HP are two
+  texts under the bar (the name after the label, in the colour of whose it is; the HP at the right end, in xivbar's
+  off-white), where the addon wrote `Name: 79%` on the bar. Texts take the theme's outline. The fill slides to a new
+  value at xivbar's speed, and starts at the value when the bar appears or takes another monster.
 - **The sub-target bar** needs a newer client (above).
 - **Settings** live in the Mods window. `//eb set pos` works as before; for every other setting `//eb set` gives the
   `/lua set` line instead of changing it. A change shows at once.
 - **One font for every bar** (the Font setting), from the client's own faces, with no italic. The addon took any
   installed font per bar and drew names in bold italic. Text sizes are matched to the addon's point sizes by eye.
 - **Scaling.** Everything is multiplied by the client's interface scale and the Size setting; the addon drew in
-  Windower's UI pixels. The default places are the addon's, scaled the same way and kept on the screen.
+  Windower's UI pixels. The default places are the addon's, scaled the same way and kept on the screen, but the
+  target bar starts centred and 460 wide (the addon's was 600) to match XIV Bar.
 - **Who is in the party** comes from the client's party list and each pet's master, not from packets 0x0DD and 0x067.
   A monster's own pet counts as a monster, and a trust as a party member.
 - **Facing.** "Who it is after" is dropped when the monster faces away from them. The addon's test also passed when
@@ -152,10 +170,19 @@ The client's own target window stays as it is, and so does its bundled Target Ba
 | `init.lua` | The glue to the client: the events, the HUD elements of each bar, dragging, the settings, `//eb`. |
 | `lib/tracking.lua` | Actions, enmity and effects from the server's actions (the addon's `actionTracking.lua`). |
 | `lib/look.lua` | The name colours, the icon for what holds a monster, and setup mode's test values. |
-| `lib/layout.lua` | Where a bar's pieces go, the default places, the aggro stack, the drag grid (the addon's `bars.move`). |
+| `lib/layout.lua` | The themes' geometry and files, where a bar's pieces go, the default places, the aggro stack, the drag grid. |
+| `lib/ease.lua` | How a fill moves towards its value (xivbar's `update_bar`). |
 | `lib/args.lua` | The words of `//eb`: bar names, `set`'s values and messages, finding an entity by name. |
-| `img/` | The addon's images, unchanged. |
+| `img/` | The addon's marker, arrow and icons, unchanged. |
+| `img/themes/` | xivbar's art, cut up by `tools/themes.py` (below). |
+
+`img/themes/<theme>/` holds four images made from xivbar's `bar_bg.png` and `hp_fg.png`: the frame's left end with its
+label (`cap_l.png`), one column of its middle, which the mod stretches (`body.png`), its right end (`cap_r.png`), and
+the fill turned grey so a bar's colour tints it (`fill.png`). `tools/themes.py` remakes them from a checkout of
+vana-client-xivbar beside this repo; it needs only Python. The columns it cuts at must agree with `THEMES` in
+`lib/layout.lua`.
 
 ## Licence
 
-BSD 3-clause, as the addon: see [LICENSE](LICENSE). The images in `img/` are the addon's.
+BSD 3-clause, as both addons: see [LICENSE](LICENSE). The images in `img/` are enemybar2's, and those in
+`img/themes/` are made from Edeon's xivbar art.

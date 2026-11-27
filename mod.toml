@@ -1,7 +1,7 @@
 name = "Enemy Bar"
-version = "0.1.0"
-description = "A large HP bar for your target, with bars for the sub-target, a focus target and the monsters after your party: what each is using, who it is after, and what holds it (port of the Windower addon enemybar2)."
-authors = ["delphyne", "mmckee, akaden (the Windower addon)"]
+version = "0.2.0"
+description = "A large HP bar for your target, with bars for the sub-target, a focus target and the monsters after your party: what each is using, who it is after, and what holds it (port of the Windower addon enemybar2, in the look of XIV Bar)."
+authors = ["delphyne", "mmckee, akaden (the Windower addon)", "Edeon (xivbar's art)"]
 # Reading the game's actions and drawing over the game need no permission.
 permissions = []
 
@@ -14,10 +14,17 @@ step = 0.1
 label = "Size"
 help = "The bars' size, as a multiple of the interface's own scale."
 
+[settings.theme]
+type = "enum"
+options = ["ffxiv", "ffxi", "ffxiv-legacy"]
+default = "ffxiv"
+label = "Theme"
+help = "The bars' art, from XIV Bar: the frame and the shading of the fill. Each bar's Colour tints its fill."
+
 [settings.font]
 type = "enum"
 options = ["UI", "Game", "Regular", "Bold"]
-default = "Bold"
+default = "UI"
 label = "Font"
 help = "The bars' font: the interface's own, the game's, or the modern interface's regular or bold face."
 
@@ -30,18 +37,18 @@ help = "Shows a bar for your target."
 
 [settings.target_width]
 type = "int"
-default = 600
+default = 460
 min = 50
 max = 1200
 step = 10
 label = "Target: Width"
-help = "The width of the bar."
+help = "The width of the bar's frame. XIV Bar is 460 wide (compact 410), so at the same Size a bar of that width spans it."
 
 [settings.target_colour]
 type = "colour"
 default = [255, 0, 0, 255]
 label = "Target: Colour"
-help = "The colour of the bar."
+help = "The colour of the bar's fill; its alpha fades the whole bar."
 
 [settings.target_font_size]
 type = "int"
@@ -50,7 +57,7 @@ min = 6
 max = 40
 step = 1
 label = "Target: Font Size"
-help = "The size of the name on the bar; the action and the distance are a little smaller."
+help = "The size of the name and the HP under the bar; the action and the distance are a little smaller."
 
 [settings.target_show_dist]
 type = "bool"
@@ -96,13 +103,13 @@ min = 50
 max = 1200
 step = 10
 label = "Sub-target: Width"
-help = "The width of the bar."
+help = "The width of the bar's frame. XIV Bar is 460 wide (compact 410), so at the same Size a bar of that width spans it."
 
 [settings.subtarget_colour]
 type = "colour"
 default = [12, 50, 101, 255]
 label = "Sub-target: Colour"
-help = "The colour of the bar."
+help = "The colour of the bar's fill; its alpha fades the whole bar."
 
 [settings.subtarget_font_size]
 type = "int"
@@ -111,7 +118,7 @@ min = 6
 max = 40
 step = 1
 label = "Sub-target: Font Size"
-help = "The size of the name on the bar; the action and the distance are a little smaller."
+help = "The size of the name and the HP under the bar; the action and the distance are a little smaller."
 
 [settings.subtarget_show_dist]
 type = "bool"
@@ -157,13 +164,13 @@ min = 50
 max = 1200
 step = 10
 label = "Focus Target: Width"
-help = "The width of the bar."
+help = "The width of the bar's frame. XIV Bar is 460 wide (compact 410), so at the same Size a bar of that width spans it."
 
 [settings.focustarget_colour]
 type = "colour"
 default = [93, 0, 255, 255]
 label = "Focus Target: Colour"
-help = "The colour of the bar."
+help = "The colour of the bar's fill; its alpha fades the whole bar."
 
 [settings.focustarget_font_size]
 type = "int"
@@ -172,7 +179,7 @@ min = 6
 max = 40
 step = 1
 label = "Focus Target: Font Size"
-help = "The size of the name on the bar; the action and the distance are a little smaller."
+help = "The size of the name and the HP under the bar; the action and the distance are a little smaller."
 
 [settings.focustarget_show_dist]
 type = "bool"
@@ -218,13 +225,13 @@ min = 50
 max = 1200
 step = 10
 label = "Aggro: Width"
-help = "The width of the bar."
+help = "The width of the bar's frame. XIV Bar is 460 wide (compact 410), so at the same Size a bar of that width spans it."
 
 [settings.aggro_colour]
 type = "colour"
 default = [0, 150, 50, 255]
 label = "Aggro: Colour"
-help = "The colour of the bar."
+help = "The colour of the bar's fill; its alpha fades the whole bar."
 
 [settings.aggro_font_size]
 type = "int"
@@ -233,7 +240,7 @@ min = 6
 max = 40
 step = 1
 label = "Aggro: Font Size"
-help = "The size of the name on the bar; the action and the distance are a little smaller."
+help = "The size of the name and the HP under the bar; the action and the distance are a little smaller."
 
 [settings.aggro_show_dist]
 type = "bool"

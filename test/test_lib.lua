@@ -1,8 +1,9 @@
--- lib/look.lua, lib/layout.lua and lib/args.lua.
+-- lib/look.lua, lib/layout.lua, lib/ease.lua and lib/args.lua.
 local T = require("test.t")
 local Tracking = require("lib.tracking")
 local look = require("lib.look")
 local layout = require("lib.layout")
+local ease = require("lib.ease")
 local args = require("lib.args")
 local W = require("test.world")
 
@@ -54,34 +55,80 @@ return {
     T.equal({ look.demo("target").hpp, look.demo("subtarget").target_type }, { 79, 2 })
   end,
 
-  ["a bar's pieces sit where the addon put them"] = function()
-    local p = layout.parts(650, 750, 600, 14, 1)
-    T.equal(p.cap_l, { x = 650, y = 750, w = 1, h = 12 })
-    T.equal(p.bg, { x = 651, y = 750, w = 600, h = 12 })
-    T.equal(p.fg, p.bg)
-    T.equal(p.cap_r, { x = 1251, y = 750, w = 1, h = 12 })
+  ["a bar's pieces: xivbar's frame and fill, with enemybar2's texts round them"] = function()
+    local p = layout.parts(650, 750, 600, 14, 1, layout.theme("ffxiv"))
+    T.equal(p.cap_l, { x = 650, y = 750, w = 29, h = 24 })
+    T.equal(p.bg, { x = 679, y = 750, w = 569, h = 24 })
+    T.equal(p.cap_r, { x = 1248, y = 750, w = 11, h = 24 })
+    -- The fill sits 4 in and 2 down, 8 high, as in xivbar.
+    T.equal(p.fg, { x = 654, y = 752, w = 600, h = 8 })
     T.equal(p.indicator, { x = 634, y = 750, w = 12, h = 12 })
-    T.equal(p.name, { x = 656, y = 753 })
-    T.equal(p.action, { x = 1244, y = 738 })
-    T.equal(p.arrow, { x = 1258, y = 750, w = 12, h = 12 })
-    T.equal(p.tname, { x = 1274, y = 745 })
+    T.equal(p.name, { x = 678, y = 752 })
+    T.equal(p.hp, { x = 1248, y = 752 })
+    T.equal(p.action, { x = 1248, y = 738 })
+    T.equal(p.arrow, { x = 1265, y = 750, w = 12, h = 12 })
+    T.equal(p.tname, { x = 1281, y = 745 })
     T.equal(p.dist, { x = 630, y = 747 })
-    T.equal(p.status, { x = 1254, y = 750, w = 18, h = 12 })
+    T.equal(p.status, { x = 1261, y = 750, w = 18, h = 12 })
+    T.equal(p.grip, { x = 650, y = 748, w = 609, h = 26 })
   end,
 
-  ["the scale sizes a bar from its corner, and nothing goes below zero"] = function()
-    local p = layout.parts(100, 100, 200, 12, 2)
-    T.equal(p.bg, { x = 102, y = 100, w = 400, h = 24 })
-    T.equal(p.cap_r, { x = 502, y = 100, w = 2, h = 24 })
-    p = layout.parts(0, 0, 200, 12, 1)
+  ["a theme has its files, its outline and its own ends"] = function()
+    local t = layout.theme("ffxi")
+    T.equal(t.images, { cap_l = "img/themes/ffxi/cap_l.png", bg = "img/themes/ffxi/body.png",
+      cap_r = "img/themes/ffxi/cap_r.png", fg = "img/themes/ffxi/fill.png" })
+    T.equal({ t.stroke, layout.theme("ffxiv").stroke }, { { 50, 50, 50, 200 }, { 80, 70, 30, 150 } })
+    T.equal(layout.theme("nonesuch").name, "ffxiv")
+    -- ffxiv-legacy's wing reaches left of the bar's place, and its right end is wider; the fill stays put.
+    local p = layout.parts(650, 750, 600, 14, 1, layout.theme("ffxiv-legacy"))
+    T.equal(p.cap_l, { x = 639, y = 750, w = 48, h = 24 })
+    T.equal(p.bg, { x = 687, y = 750, w = 561, h = 24 })
+    T.equal(p.cap_r, { x = 1248, y = 750, w = 12, h = 24 })
+    T.equal(p.fg, { x = 654, y = 752, w = 600, h = 8 })
+    T.equal({ p.indicator.x, p.dist.x, p.arrow.x, p.name.x }, { 623, 619, 1266, 674 })
+  end,
+
+  ["the scale sizes a bar from its corner, the middle meets both ends, and nothing goes below zero"] = function()
+    local p = layout.parts(100, 100, 200, 12, 2, layout.theme("ffxiv"))
+    T.equal(p.cap_l, { x = 100, y = 100, w = 58, h = 48 })
+    T.equal(p.bg, { x = 158, y = 100, w = 338, h = 48 })
+    T.equal(p.cap_r, { x = 496, y = 100, w = 22, h = 48 })
+    T.equal(p.fg, { x = 108, y = 104, w = 400, h = 16 })
+    p = layout.parts(101, 100, 200, 12, 1.5, layout.theme("ffxiv"))
+    assert(p.bg.x == p.cap_l.x + p.cap_l.w and p.bg.x + p.bg.w == p.cap_r.x, "a seam at a scale of 1.5")
+    p = layout.parts(0, 0, 200, 12, 1, layout.theme("ffxiv"))
     T.equal({ p.indicator.x, p.dist.x, p.action.y }, { 0, 0, 0 })
   end,
 
   ["the default places are the addon's, scaled and kept on the screen"] = function()
-    T.equal({ layout.default("target", 600, 1, 1920, 1080) }, { 650, 750 })
+    -- The target bar starts in the middle, as xivbar is: a frame 460 wide lies on xivbar's (730 to 1190).
+    T.equal({ layout.default("target", 451, 1, 1920, 1080) }, { 730, 750 })
+    T.equal({ layout.default("target", 600, 1, 1920, 1080) }, { 655, 750 })
+    T.equal({ layout.default("subtarget", 300, 1, 1920, 1080) }, { 680, 700 })
     T.equal({ layout.default("aggro", 180, 2, 3840, 2160) }, { 700, 1100 })
-    T.equal({ layout.default("target", 600, 1, 1000, 600) }, { 398, 588 })
-    T.equal({ layout.clamp(-5, -5, 100, 1, 800, 600) }, { 0, 0 })
+    T.equal({ layout.default("target", 600, 1, 1000, 600) }, { 195, 576 })
+    -- A bar keeps clear of the edges by the widest theme's wing.
+    T.equal({ layout.clamp(-5, -5, 100, 1, 800, 600) }, { 11, 0 })
+    T.equal({ layout.clamp(5000, 5000, 100, 2, 800, 600) }, { 560, 552 })
+  end,
+
+  ["a fill is a percentage of the bar, rounded down and kept inside it"] = function()
+    T.equal({ ease.target(100, 600), ease.target(50, 600), ease.target(1, 180), ease.target(0, 600) }, { 600, 300, 1, 0 })
+    T.equal({ ease.target(150, 600), ease.target(-5, 600) }, { 600, 0 })
+  end,
+
+  ["a step closes a tenth of the gap, at least a pixel, and always arrives"] = function()
+    T.equal({ ease.step(0, 100, 132), ease.step(100, 0, 132), ease.step(99, 100, 132), ease.step(1, 0, 132),
+      ease.step(50, 50, 132) }, { 10, 90, 100, 0, 50 })
+    local w = 0
+    for _ = 1, 200 do w = ease.advance(w, 132, 132, 1) end
+    T.equal({ w, ease.advance(132, 0, 132, 1000), ease.advance(10, 20, 132, 0) }, { 132, 0, 10 })
+  end,
+
+  ["the clock turns frame time into steps at 60 a second"] = function()
+    local tick = ease.clock()
+    T.equal({ tick(1 / 60), tick(1 / 120), tick(1 / 120) }, { 1, 0, 1 })
+    T.equal(tick(5), 10)  -- a long frame is capped
   end,
 
   ["aggro bars stack down or up"] = function()

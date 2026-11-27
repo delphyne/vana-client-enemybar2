@@ -1,13 +1,15 @@
 -- Enemy Bar: a large HP bar for your target, with bars for the sub-target, a focus target and the monsters that are
--- after your party. A port of the Windower addon enemybar2 (mmckee, akaden) to vana-client.
+-- after your party. A port of the Windower addon enemybar2 (mmckee, akaden) to vana-client, drawn in the look of
+-- xivbar (Edeon): its themed frames and fills, its text, and fills that slide to their value.
 --
--- The tracking of actions, enmity and effects, the colours, the places and the command words live in lib/ (plain
--- Lua, tested under test/); this file is the glue to the client: the action and battle_message events, game.entity
+-- The tracking of actions, enmity and effects, the colours, the places, the fills' movement and the command words
+-- live in lib/ (plain Lua, tested under test/); this file is the glue to the client: the action and battle_message events, game.entity
 -- and game.party for who is who, HUD images and texts for the bars, settings for the options, storage for the
 -- places, chat for the output.
 local Tracking = require("lib.tracking")
 local look = require("lib.look")
 local layout = require("lib.layout")
+local ease = require("lib.ease")
 local args = require("lib.args")
 
 local PREFIX = "EnemyBar: "
@@ -16,11 +18,13 @@ local COLOUR, ERROR = 207, 167
 -- hud.text's size is a multiple of the UI's text; the addon's sizes are points, and 12 of them make about one.
 local POINTS = 12
 local SMALL = 0.8
-local OUTLINE = { 50, 50, 50, 180 }
+-- xivbar's colour for its numbers: the HP percentage takes it.
+local NUMBER = { 253, 252, 250, 255 }
 local FONTS = { ui = false, game = "game", regular = "regular", bold = "bold" }
 -- The marker beside a bar whose monster is our target (1) or sub-target (2).
 local INDICATOR = { { 255, 100, 100, 255 }, { 100, 100, 255, 255 } }
-local TEXTS = { name = true, action = true, tname = true, dist = true }
+-- The texts, and which have their right edge at their place.
+local TEXTS = { name = false, hp = true, action = true, tname = false, dist = true }
 
 local function say(line)
   chat.add(PREFIX .. line, { colour = COLOUR })
@@ -91,6 +95,8 @@ local ui = {
   built = nil,  -- what the bars were built for: the screen and the settings' serial
   serial = 0,   -- bumped when a setting or a place changes
   k = 1,        -- window pixels per UI unit, times the Size setting
+  theme = nil,  -- the theme's files and geometry
+  steps = 0,    -- how many steps the fills move this frame
   o = nil,      -- the options, by bar
   bars = {},    -- every bar, in drawing order
   sets = {},    -- bar name -> its bars (one, or the aggro stack)
@@ -101,6 +107,7 @@ local function options()
   local get = settings.get
   local o = {
     scale = tonumber(get("scale")) or 1,
+    theme = tostring(get("theme")),
     font = FONTS[tostring(get("font")):lower()] or nil,
     count = get("aggro_count"),
     stack_dir = tostring(get("aggro_stack_dir")):lower(),
@@ -109,7 +116,8 @@ local function options()
   for _, key in ipairs(args.BARS) do
     o[key] = {
       show = get(key .. "_show") and true or false,
-      width = get(key .. "_width"),
+      -- The setting is the frame's width; everything here works in the fill's.
+      width = math.max(1, get(key .. "_width") - layout.EXTRA),
       colour = rgba(get(key .. "_colour")),
       font_size = get(key .. "_font_size"),
       show_dist = get(key .. "_show_dist") and true or false,
@@ -151,7 +159,7 @@ end
 
 local function move(bar, x, y)
   bar.x, bar.y = x, y
-  bar.parts = layout.parts(x, y, bar.o.width, bar.o.font_size, ui.k)
+  bar.parts = layout.parts(x, y, bar.o.width, bar.o.font_size, ui.k, ui.theme)
   for part, p in pairs(bar.parts) do
     hud.set(part_id(bar, part), { x = p.x, y = p.y })
   end
@@ -192,14 +200,16 @@ end
 local function make_bar(key, id, x, y)
   local o = ui.o[key]
   local bar = { key = key, id = id, o = o, x = x, y = y, shown = false, drawn = {} }
-  bar.parts = layout.parts(x, y, o.width, o.font_size, ui.k)
-  local c = o.colour
+  bar.parts = layout.parts(x, y, o.width, o.font_size, ui.k, ui.theme)
+  local c, files = o.colour, ui.theme.images
+  -- The frame is the theme's own colours, faded with the bar; the fill is grey, and takes the bar's colour.
+  local frame = { 255, 255, 255, c[4] }
   local images = {
     indicator = { path = "img/target.png", colour = { 255, 50, 50, c[4] } },
-    cap_l = { path = "img/bg_cap.png", colour = c },
-    bg = { path = "img/bg_body.png", colour = c },
-    fg = { path = "img/fg_body.png", colour = c, layer = 1 },
-    cap_r = { path = "img/bg_cap.png", colour = { c[1] // 2, c[2] // 2, c[3] // 2, c[4] } },
+    cap_l = { path = files.cap_l, colour = frame },
+    bg = { path = files.bg, colour = frame },
+    fg = { path = files.fg, colour = c, layer = 1 },
+    cap_r = { path = files.cap_r, colour = frame },
     arrow = { path = "img/attention.png", colour = c, layer = 1 },
     status = { path = look.status_path("sleep"), layer = 1 },
   }
@@ -209,12 +219,12 @@ local function make_bar(key, id, x, y)
     hud.image(part_id(bar, part), spec)
   end
   local size = o.font_size / POINTS * ui.o.scale
-  for part in pairs(TEXTS) do
+  for part, right in pairs(TEXTS) do
     local p = bar.parts[part]
     local small = part == "action" or part == "dist"
     hud.text(part_id(bar, part), { x = p.x, y = p.y, text = "", layer = 2, visible = false, font = ui.o.font,
-      size = small and size * SMALL or size, align = small and "right" or "left", outline = OUTLINE,
-      outline_width = 2 })
+      size = small and size * SMALL or size, align = right and "right" or "left", colour = NUMBER,
+      outline = ui.theme.stroke, outline_width = 2 })
   end
   local g = bar.parts.grip
   hud.rect(part_id(bar, "grip"), { x = g.x, y = g.y, w = g.w, h = g.h, colour = { 0, 0, 0, 1 }, layer = 3,
@@ -228,6 +238,7 @@ local function build(screen)
   hud.clear()
   ui.o = options()
   ui.k = screen.ui_scale * ui.o.scale
+  ui.theme = layout.theme(ui.o.theme)
   ui.bars, ui.sets = {}, {}
   for _, key in ipairs(args.BARS) do
     local x, y = place(key, screen)
@@ -241,9 +252,18 @@ local function build(screen)
   end
 end
 
--- Draws a bar from a view: { name, hpp, dist, target_type, action, enmity = { name, colour }, status, tint }.
+-- Draws a bar from a view: { id, name, hpp, dist, target_type, action, enmity = { name, colour }, status, tint }.
 local function show(bar, v)
   local o = bar.o
+  -- The fill slides to a new value, as xivbar's do; a bar that has just appeared, or taken another monster, starts
+  -- at the value.
+  local full = ease.target(v.hpp, o.width)
+  if bar.shown and bar.entity == v.id then
+    bar.fill = ease.advance(bar.fill, full, o.width, ui.steps)
+  else
+    bar.fill = full
+  end
+  bar.entity = v.id
   bar.shown = true
   local on = "1"
   put(bar, "cap_l", on, { visible = true })
@@ -251,13 +271,13 @@ local function show(bar, v)
   put(bar, "cap_r", on, { visible = true })
   put(bar, "grip", tostring(state.setup), { visible = state.setup })
 
-  local fill = math.max(0, math.min(1, v.hpp / 100)) * o.width * ui.k
+  local fill = bar.fill * ui.k
   put(bar, "fg", tostring(fill), { visible = fill > 0, w = math.max(1, fill) })
 
   local tint = v.tint
   local tint_sig = table.concat(tint, ",")
-  put(bar, "name", v.name .. "|" .. v.hpp .. "|" .. tint_sig,
-    { visible = true, text = v.name .. ": " .. v.hpp .. "%", colour = tint })
+  put(bar, "name", v.name .. "|" .. tint_sig, { visible = true, text = v.name, colour = tint })
+  put(bar, "hp", tostring(v.hpp), { visible = true, text = v.hpp .. "%" })
 
   if o.show_dist then
     local dist = ("%.1f'"):format(v.dist)
@@ -304,7 +324,7 @@ end
 --------------------------------------------------------------------------------------------------------------------
 
 local function view(target, me, t, st)
-  local v = { name = target.name or "", hpp = target.hpp or 0, dist = Tracking.distance(me, target) }
+  local v = { id = target.id, name = target.name or "", hpp = target.hpp or 0, dist = Tracking.distance(me, target) }
   if t and t.id == target.id then
     v.target_type = 1
   elseif st and st.id == target.id then
@@ -332,7 +352,10 @@ local function update(bar, v)
   if v and bar.o.show then show(bar, v) else hide(bar) end
 end
 
-events.on("frame", function()
+local tick = ease.clock()
+
+events.on("frame", function(dt)
+  ui.steps = tick(dt or 0)
   local screen = hud.screen()
   local built = table.concat({ screen.width, screen.height, screen.ui_scale, ui.serial }, "|")
   if ui.built ~= built then

@@ -3,13 +3,14 @@
 local T = require("test.t")
 local W = require("test.world")
 
-local BAR = { show = true, width = 600, colour = { 255, 0, 0, 255 }, font_size = 14, show_dist = false,
+-- Widths are the frames': fills of 600, 300, 250 and 180.
+local BAR = { show = true, width = 609, colour = { 255, 0, 0, 255 }, font_size = 14, show_dist = false,
   show_target = false, show_target_icon = false, show_action = false, show_debuff = false }
-local DEFAULTS = { scale = 1, font = "Bold", aggro_count = 6, aggro_stack_dir = "Down", aggro_stack_padding = 27 }
+local DEFAULTS = { scale = 1, theme = "ffxiv", font = "UI", aggro_count = 6, aggro_stack_dir = "Down", aggro_stack_padding = 27 }
 for _, bar in ipairs({ "target", "subtarget", "focustarget", "aggro" }) do
   for key, v in pairs(BAR) do DEFAULTS[bar .. "_" .. key] = v end
 end
-DEFAULTS.subtarget_width, DEFAULTS.focustarget_width, DEFAULTS.aggro_width = 300, 250, 180
+DEFAULTS.subtarget_width, DEFAULTS.focustarget_width, DEFAULTS.aggro_width = 309, 259, 189
 DEFAULTS.aggro_show = false
 
 local function client(opts)
@@ -133,15 +134,69 @@ return {
     c.w.entities[W.MOB].hpp = 50
     c.frame()
     T.equal(c.shown("target"), true)
-    T.equal({ c.hud["target.name"].text, c.hud["target.name"].colour }, { "Mob: 50%", { 230, 230, 138 } })
-    T.equal({ c.hud["target.bg"].x, c.hud["target.bg"].y, c.hud["target.bg"].w }, { 651, 750, 600 })
-    T.equal(c.hud["target.fg"].w, 300.0)
+    T.equal({ c.hud["target.name"].text, c.hud["target.name"].colour }, { "Mob", { 230, 230, 138 } })
+    T.equal({ c.hud["target.hp"].text, c.hud["target.hp"].colour, c.hud["target.hp"].align },
+      { "50%", { 253, 252, 250, 255 }, "right" })
+    -- xivbar's frame in three pieces: the left end with its label, the stretched middle, the right end.
+    T.equal({ c.hud["target.cap_l"].path, c.hud["target.cap_l"].x, c.hud["target.cap_l"].w, c.hud["target.cap_l"].h },
+      { "img/themes/ffxiv/cap_l.png", 655, 29, 24 })
+    T.equal({ c.hud["target.bg"].x, c.hud["target.bg"].y, c.hud["target.bg"].w }, { 684, 750, 569 })
+    T.equal({ c.hud["target.cap_r"].x, c.hud["target.cap_r"].w }, { 1253, 11 })
+    T.equal({ c.hud["target.fg"].x, c.hud["target.fg"].y, c.hud["target.fg"].w, c.hud["target.fg"].h,
+      c.hud["target.fg"].colour }, { 659, 752, 300, 8, { 255, 0, 0, 255 } })
+    T.equal(c.hud["target.name"].outline, { 80, 70, 30, 150 })
     T.equal({ c.hud["target.dist"].visible, c.hud["target.action"].visible, c.hud["target.arrow"].visible,
       c.hud["target.status"].visible, c.hud["target.indicator"].visible, c.hud["target.grip"].visible },
       { false, false, false, false, false, false })
     c.target = nil
     c.frame()
     T.equal({ c.shown("target"), c.hud["target.name"].visible, c.hud["target.fg"].visible }, { false, false, false })
+  end,
+
+  ["the fill slides to a new value, and starts at the value for a new target"] = function()
+    local c = client()
+    c.target = W.MOB
+    c.frame()
+    T.equal(c.hud["target.fg"].w, 600)
+    c.w.entities[W.MOB].hpp = 50
+    c.frame()
+    -- A tenth of the way from 600 to 300.
+    T.equal({ c.hud["target.fg"].w, c.hud["target.hp"].text }, { 570, "50%" })
+    for _ = 1, 200 do c.frame() end
+    T.equal(c.hud["target.fg"].w, 300)
+    c.target = W.MOB2
+    c.frame()
+    T.equal(c.hud["target.fg"].w, 600)
+    -- A bar that comes back starts at the value too.
+    c.target = nil
+    c.frame()
+    c.w.entities[W.MOB2].hpp = 10
+    c.target = W.MOB2
+    c.frame()
+    T.equal(c.hud["target.fg"].w, 60)
+  end,
+
+  ["the theme changes the art, the outline and where the name starts"] = function()
+    local c = client({ settings = { theme = "ffxiv-legacy" } })
+    c.target = W.MOB
+    c.frame()
+    T.equal({ c.hud["target.cap_l"].path, c.hud["target.cap_l"].x, c.hud["target.fg"].path, c.hud["target.fg"].x },
+      { "img/themes/ffxiv-legacy/cap_l.png", 644, "img/themes/ffxiv-legacy/fill.png", 659 })
+    T.equal({ c.hud["target.name"].outline, c.hud["target.name"].x }, { { 50, 50, 50, 200 }, 679 })
+    c.set("theme", "ffxi")
+    c.frame()
+    T.equal({ c.hud["target.bg"].path, c.hud["target.name"].x }, { "img/themes/ffxi/body.png", 674 })
+    c.set("theme", "nonesuch")
+    c.frame()
+    T.equal(c.hud["target.cap_r"].path, "img/themes/ffxiv/cap_r.png")
+  end,
+
+  ["a bar's colour tints its fill and fades its frame"] = function()
+    local c = client({ settings = { target_colour = { 10, 20, 30, 128 } } })
+    c.target = W.MOB
+    c.frame()
+    T.equal({ c.hud["target.fg"].colour, c.hud["target.bg"].colour, c.hud["target.cap_r"].colour },
+      { { 10, 20, 30, 128 }, { 255, 255, 255, 128 }, { 255, 255, 255, 128 } })
   end,
 
   ["a dead target has an empty bar and a grey name"] = function()
@@ -194,14 +249,14 @@ return {
     local c = client({ settings = { subtarget_show_target_icon = true } })
     c.target, c.subtarget = W.MOB, W.FRIEND
     c.frame()
-    T.equal({ c.shown("subtarget"), c.hud["subtarget.name"].text }, { true, "Friend: 100%" })
+    T.equal({ c.shown("subtarget"), c.hud["subtarget.name"].text }, { true, "Friend" })
     -- The target bar keeps the target the prompt will give back.
-    T.equal(c.hud["target.name"].text, "Mob: 100%")
+    T.equal({ c.hud["target.name"].text, c.hud["target.hp"].text }, { "Mob", "100%" })
     c.target = nil
     c.frame()
     T.equal({ c.shown("target"), c.shown("subtarget") }, { false, true })
     T.equal(c.hud["subtarget.indicator"].colour, { 100, 100, 255, 255 })
-    T.equal({ c.hud["subtarget.bg"].x, c.hud["subtarget.bg"].y, c.hud["subtarget.bg"].w }, { 681, 700, 300 })
+    T.equal({ c.hud["subtarget.bg"].x, c.hud["subtarget.bg"].y, c.hud["subtarget.bg"].w }, { 709, 700, 269 })
   end,
 
   ["the focus target is set by name, id or target, and cleared"] = function()
@@ -213,7 +268,7 @@ return {
     T.equal(c.lines, { 'EnemyBar: focus target is now "Mob"' })
     c.target = nil
     c.frame()
-    T.equal({ c.shown("focustarget"), c.hud["focustarget.name"].text }, { true, "Mob: 100%" })
+    T.equal({ c.shown("focustarget"), c.hud["focustarget.name"].text }, { true, "Mob" })
     c.run("enemybar focustarget mob three")
     T.equal(c.lines, { 'EnemyBar: focus target is now "Mob Three"' })
     c.run("eb f " .. W.FRIEND)
@@ -223,7 +278,7 @@ return {
     c.run("eb f 12345")
     T.equal(c.lines, { "EnemyBar: could not find a target with that ID" })
     c.frame()
-    T.equal(c.hud["focustarget.name"].text, "Friend: 100%")
+    T.equal(c.hud["focustarget.name"].text, "Friend")
     c.run("eb ft clear")
     c.frame()
     T.equal({ c.lines, c.shown("focustarget") }, { { "EnemyBar: focus target is now off" }, false })
@@ -235,12 +290,13 @@ return {
     for _, mob in ipairs({ W.MOB, W.MOB2, W.MOB3 }) do c.fire("action", W.action(mob, 1, 0, { { W.ME } })) end
     c.w.entities[W.MOB].hpp, c.w.entities[W.MOB2].hpp, c.w.entities[W.MOB3].hpp = 90, 30, 60
     c.frame()
-    T.equal({ c.hud["aggro1.name"].text, c.hud["aggro2.name"].text }, { "Mob Two: 30%", "Mob Three: 60%" })
+    T.equal({ c.hud["aggro1.name"].text, c.hud["aggro2.name"].text }, { "Mob Two", "Mob Three" })
+    T.equal({ c.hud["aggro1.hp"].text, c.hud["aggro2.hp"].text }, { "30%", "60%" })
     T.equal({ c.hud["aggro1.bg"].y, c.hud["aggro2.bg"].y }, { 550, 577 })
     c.w.entities[W.MOB2].hpp = 0
     for _ = 1, 4 do c.second() end
     c.frame()
-    T.equal({ c.hud["aggro1.name"].text, c.hud["aggro2.name"].text }, { "Mob Three: 60%", "Mob: 90%" })
+    T.equal({ c.hud["aggro1.name"].text, c.hud["aggro2.name"].text }, { "Mob Three", "Mob" })
     c.fire("zone_change", 100, 101)
     c.frame()
     T.equal({ c.shown("aggro1"), c.shown("aggro2") }, { false, false })
@@ -266,7 +322,8 @@ return {
     c.frame()
     T.equal({ c.hud["target.name"].text, c.hud["subtarget.name"].text, c.hud["focustarget.name"].text,
       c.hud["aggro6.name"].text },
-      { "Target Name: 79%", "Subtarget Name: 53%", "Focus Target Name: 36%", "Aggro Target Name: 47%" })
+      { "Target Name", "Subtarget Name", "Focus Target Name", "Aggro Target Name" })
+    T.equal({ c.hud["target.hp"].text, c.hud["aggro6.hp"].text }, { "79%", "47%" })
     T.equal({ c.hud["target.action"].text, c.hud["target.tname"].text, c.hud["target.grip"].visible },
       { "Action Name", "Mob Target", true })
     c.run("eb setup off")
@@ -281,7 +338,7 @@ return {
     c.frame()
     c.drag("target.grip", "drag_start")
     c.drag("target.grip", "drag", 13, -7)
-    T.equal({ c.hud["target.bg"].x, c.hud["target.bg"].y, c.hud["target.name"].x }, { 664, 743, 669 })
+    T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y, c.hud["target.name"].x }, { 668, 743, 696 })
     c.ctrl = true
     c.drag("target.grip", "drag_end", 13, -7)
     T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y }, { 660, 740 })
@@ -300,14 +357,14 @@ return {
     c.frame()
     c.drag("target.grip", "drag_start")
     c.drag("target.grip", "drag_end", 50, 50)
-    T.equal({ c.hud["target.cap_l"].x, c.account.pos }, { 650, nil })
+    T.equal({ c.hud["target.cap_l"].x, c.account.pos }, { 655, nil })
   end,
 
   ["a saved place is used, and kept on the screen"] = function()
     local c = client({ account = { pos = { target = { x = 100, y = 200 }, subtarget = { x = 5000, y = 5000 } } } })
     c.frame()
     T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y }, { 100, 200 })
-    T.equal({ c.hud["subtarget.cap_l"].x, c.hud["subtarget.cap_l"].y }, { 1920 - 302, 1080 - 12 })
+    T.equal({ c.hud["subtarget.cap_l"].x, c.hud["subtarget.cap_l"].y }, { 1920 - 320, 1080 - 24 })
   end,
 
   ["set pos places bars; other settings give the line to type"] = function()
@@ -328,10 +385,10 @@ return {
     local c = client({ settings = { scale = 2 } })
     c.target = W.MOB
     c.frame()
-    T.equal({ c.hud["target.cap_l"].x, c.hud["target.bg"].w, c.hud["target.bg"].h }, { 716, 1200, 24 })
+    T.equal({ c.hud["target.cap_l"].x, c.hud["target.fg"].w, c.hud["target.bg"].h }, { 351, 1200, 48 })
     c.screen = { width = 3840, height = 2160, ui_scale = 2 }
     c.frame()
-    T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y, c.hud["target.bg"].w }, { 1432, 2112, 2400 })
+    T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y, c.hud["target.fg"].w }, { 702, 2064, 2400 })
   end,
 
   ["help lists the commands"] = function()
