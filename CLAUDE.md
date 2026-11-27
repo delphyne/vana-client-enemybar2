@@ -17,9 +17,10 @@
 - The Windower addon (github.com/AkadenTK/enemybar2; a checkout is at `../windower-Lua/addons/enemybar2`) is the model
   for behaviour and its messages; the README lists where the port differs. The images in `img/` are the addon's,
   unchanged, and `LICENSE` carries its notice: keep both.
-- The sub-target bar needs the client to say what the sub-target cursor is on. `game.entity_by_tag("<st>")` gives nil
-  today (`by_tag` in the client's `client/lua/state.rs` does not resolve `<st>`); `subtarget()` in `init.lua` is the
-  one place to change when it does.
+- The sub-target bar needs a client with `game.entity_by_tag("<st>")` and `game.player().main_target`: our fork's
+  `lua-subtarget-tag` branch (not upstream yet). Without them `subtarget()` in `init.lua` gives nil and the bar only
+  shows in setup mode. While the 3D sub-target prompt is up, the client's `game.target()` is the prompt's pick, so
+  the target bar reads `main_target` then.
 - Nothing here has been seen in the game yet: the text sizes and places were worked out from the addon's numbers, not
   from a screenshot.
 - The sibling ports (`../vana-client-xivbar`, `../vana-client-pop`, `../vana-client-randommount`,

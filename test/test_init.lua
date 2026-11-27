@@ -62,7 +62,13 @@ local function client(opts)
       mob_skill = w.world.names.mob_skill,
     },
     game = {
-      player = function() return w.entities[W.ME] end,
+      player = function()
+        -- The 3D prompt makes its pick the target; main_target is the one it gives back.
+        local me = {}
+        for k, v in pairs(w.entities[W.ME]) do me[k] = v end
+        me.main_target = c.target
+        return me
+      end,
       info = function() return { event = c.event } end,
       entity = w.entity,
       entities = function()
@@ -71,7 +77,10 @@ local function client(opts)
         table.sort(list, function(a, b) return a.id < b.id end)
         return list
       end,
-      target = function() return c.target and w.entities[c.target] end,
+      target = function()
+        local id = c.subtarget or c.target
+        return id and w.entities[id]
+      end,
       entity_by_tag = function(tag)
         assert(tag == "<st>", tag)
         return c.subtarget and w.entities[c.subtarget]
@@ -186,6 +195,11 @@ return {
     c.target, c.subtarget = W.MOB, W.FRIEND
     c.frame()
     T.equal({ c.shown("subtarget"), c.hud["subtarget.name"].text }, { true, "Friend: 100%" })
+    -- The target bar keeps the target the prompt will give back.
+    T.equal(c.hud["target.name"].text, "Mob: 100%")
+    c.target = nil
+    c.frame()
+    T.equal({ c.shown("target"), c.shown("subtarget") }, { false, true })
     T.equal(c.hud["subtarget.indicator"].colour, { 100, 100, 255, 255 })
     T.equal({ c.hud["subtarget.bg"].x, c.hud["subtarget.bg"].y, c.hud["subtarget.bg"].w }, { 681, 700, 300 })
   end,

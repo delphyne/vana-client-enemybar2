@@ -23,8 +23,10 @@ Windower addon [enemybar2](https://github.com/AkadenTK/enemybar2) by mmckee and 
 
 The bars hide during cutscenes and NPC conversations. It asks for no permissions.
 
-> **The sub-target bar does not show yet.** The client does not tell mods what the sub-target cursor is on, so that
-> bar only appears in setup mode. Everything else works; the bar will start working when the client gains that.
+> **The sub-target bar needs a client that tells mods what the sub-target cursor is on**: the `<st>` tag of
+> `game.entity_by_tag` and the player's `main_target` (the `lua-subtarget-tag` branch of
+> [delphyne/vana-client](https://github.com/delphyne/vana-client)). On a client without them the bar only appears in
+> setup mode; everything else works.
 
 ## Commands
 
@@ -117,7 +119,7 @@ The client's own target window stays as it is, and so does its bundled Target Ba
 
 ## Differences from the Windower addon
 
-- **The sub-target bar** waits on the client (above).
+- **The sub-target bar** needs a newer client (above).
 - **Settings** live in the Mods window. `//eb set pos` works as before; for every other setting `//eb set` gives the
   `/lua set` line instead of changing it. A change shows at once.
 - **One font for every bar** (the Font setting), from the client's own faces, with no italic. The addon took any

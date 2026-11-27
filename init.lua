@@ -70,10 +70,17 @@ local tracking = Tracking.new({
   },
 })
 
--- The sub-target cursor's pick. The client does not tell mods about it yet, so this is nil until it does.
+-- The sub-target cursor's pick while a sub-target prompt is up. A client that does not know the tag gives nil.
 local function subtarget()
   local ok, e = pcall(game.entity_by_tag, "<st>")
   return ok and e or nil
+end
+
+-- Our target. While the sub-target cursor is in the world the client's target is that cursor's pick, and the
+-- target it will give back is the player's main_target.
+local function main_target(me, st)
+  if st then return me.main_target and game.entity(me.main_target) or nil end
+  return game.target()
 end
 
 --------------------------------------------------------------------------------------------------------------------
@@ -342,7 +349,8 @@ events.on("frame", function()
     for _, bar in ipairs(ui.bars) do hide(bar) end
     return
   end
-  local t, st = game.target(), subtarget()
+  local st = subtarget()
+  local t = main_target(me, st)
   local focus = state.focus and game.entity(state.focus) or nil
   update(ui.sets.target[1], t and view(t, me, t, st))
   update(ui.sets.subtarget[1], st and view(st, me, t, st))
