@@ -45,7 +45,7 @@ The bars hide during cutscenes and NPC conversations. It asks for no permissions
 | `//eb focustarget <name>` | Focuses a player or monster nearby by name: an exact name, else the first that starts with it, else the first that holds it. |
 | `//eb focustarget <id>` | Focuses the entity with that server id. |
 | `//eb focustarget clear` | Takes the focus target away. |
-| `//eb set pos <bar> <x> <y>` | Places a bar, in window pixels from the top left. `s` is short for `set`. |
+| `//eb set pos <bar> <x> <y>` | Places a bar, in window pixels from the top left of the screen you are on. `s` is short for `set`. |
 | `//eb set <setting> <bar> <value>` | Checks the value and gives you the `/lua set` line that makes the change (see Settings). |
 | `//eb help` | Lists the commands. |
 
@@ -101,7 +101,10 @@ Bar's, and the target bar's default width (460) makes it span XIV Bar from its l
 it, the target bar is also centred on the screen, as XIV Bar is. Set both mods' Size to the same number.
 
 Widths and spacing are in the addon's units (Windower's UI pixels), which the client's interface scale and the Size
-setting multiply. Places (`set pos`, and dragging) are window pixels, kept per account in the mod's storage.
+setting multiply. A place (`set pos`, or a drag) is kept per account in the mod's storage as the distance of the bar's left end from
+the middle of the screen and of its top from the bottom, in those same units. So the bars hold their place beside
+XIV Bar on another display or at another interface size, and bars with their left ends in line stay in line. Places
+kept in window pixels by 0.2.0 are converted the first time the mod loads, taken as pixels of the screen it loads on.
 
 ## What the tracking can and cannot know
 

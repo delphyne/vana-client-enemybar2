@@ -130,19 +130,29 @@ local function options()
   return o
 end
 
--- A bar's place: where it was dragged or set, else the addon's default, kept on the screen.
+-- Keeps a place (window pixels on this screen) as its anchor: see layout.anchor.
+local function save_place(key, x, y, screen)
+  if type(storage.account.pos) ~= "table" then storage.account.pos = {} end
+  local a = layout.anchor(x, y, ui.k, screen.width, screen.height)
+  storage.account.pos[key] = { dx = a.dx, dy = a.dy }
+end
+
+-- A bar's place: where it was dragged or set, else the addon's default, kept on the screen. The second result is
+-- true when the place was one kept in window pixels (0.2.0 and before) and has been turned into an anchor: those
+-- pixels are taken as this screen's, since what screen they were dragged on was never kept.
 local function place(key, screen)
   local width = ui.o[key].width
   local saved = type(storage.account.pos) == "table" and storage.account.pos[key]
+  if type(saved) == "table" and tonumber(saved.dx) and tonumber(saved.dy) then
+    local x, y = layout.anchored({ dx = tonumber(saved.dx), dy = tonumber(saved.dy) }, ui.k, screen.width, screen.height)
+    return layout.clamp(x, y, width, ui.k, screen.width, screen.height)
+  end
   if type(saved) == "table" and tonumber(saved.x) and tonumber(saved.y) then
-    return layout.clamp(saved.x, saved.y, width, ui.k, screen.width, screen.height)
+    local x, y = layout.clamp(saved.x, saved.y, width, ui.k, screen.width, screen.height)
+    save_place(key, x, y, screen)
+    return x, y, true
   end
   return layout.default(key, width, ui.k, screen.width, screen.height)
-end
-
-local function save_place(key, x, y)
-  if type(storage.account.pos) ~= "table" then storage.account.pos = {} end
-  storage.account.pos[key] = { x = x, y = y }
 end
 
 local function part_id(bar, part)
@@ -189,7 +199,7 @@ local function on_grip(key)
         move(bar, x, layout.stack(y, i, ui.o.stack_dir, ui.o.stack_padding, ui.k))
       end
       if e.kind == "drag_end" then
-        save_place(key, x, y)
+        save_place(key, x, y, screen)
         storage.save()
         drag = nil
       end
@@ -240,8 +250,10 @@ local function build(screen)
   ui.k = screen.ui_scale * ui.o.scale
   ui.theme = layout.theme(ui.o.theme)
   ui.bars, ui.sets = {}, {}
+  local converted = false
   for _, key in ipairs(args.BARS) do
-    local x, y = place(key, screen)
+    local x, y, was_pixels = place(key, screen)
+    converted = converted or was_pixels
     local set = {}
     for i = 1, key == "aggro" and ui.o.count or 1 do
       local id = key == "aggro" and (key .. i) or key
@@ -250,6 +262,7 @@ local function build(screen)
     end
     ui.sets[key] = set
   end
+  if converted then storage.save() end
 end
 
 -- Draws a bar from a view: { id, name, hpp, dist, target_type, action, enmity = { name, colour }, status, tint }.
@@ -402,6 +415,7 @@ refresh_members()
 local HELP = {
   "Enemy Bar - Command List:",
   "1. set/s pos [target/t/subtarget/st/focustarget/ft/aggro/a/all] [x] [y] - places a bar, in window pixels",
+  "    from the top left of this screen (the place is kept from the bottom middle, so it holds on any screen)",
   "    the other settings (font, font_size, color, width, count, show, show_target_icon, show_debuff, show_dist,",
   "    show_action, show_target, stack_dir, stack_padding) are in the Mods window; set [setting] [bar] [value]",
   "    gives the /lua set line that changes one",
@@ -415,8 +429,9 @@ local function set_command(words)
   local parsed = args.set(words)
   if parsed.error then return warn(parsed.error) end
   if parsed.setting == "pos" then
+    local screen = hud.screen()
     for _, key in ipairs(args.bars(parsed.bar)) do
-      save_place(key, parsed.value.x, parsed.value.y)
+      save_place(key, parsed.value.x, parsed.value.y, screen)
     end
     storage.save()
     ui.serial = ui.serial + 1

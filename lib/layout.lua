@@ -1,7 +1,7 @@
 -- Where a bar's pieces go, and its default places. The frame and the fill are xivbar's: a frame 12 high with its
 -- "HP" label under the left end, and a fill 8 high inside it, 2 down and 4 in. The places round the bar (the action,
 -- the distance, who it is after) are enemybar2's. The addons worked in Windower's UI pixels; here every length is
--- multiplied by `k`, the window pixels per UI unit. Places are window pixels.
+-- multiplied by `k`, the window pixels per UI unit. Places are window pixels; a place is kept as an anchor (below).
 local M = {}
 
 -- The frame image's height: the frame (12) and the label under it.
@@ -93,6 +93,19 @@ function M.clamp(x, y, width, k, screen_w, screen_h)
   local max_x = math.max(min_x, math.floor(screen_w - (width + M.EXTRA + M.WING) * k))
   local max_y = math.max(0, math.floor(screen_h - M.HEIGHT * k))
   return math.max(min_x, math.min(math.floor(x), max_x)), math.max(0, math.min(math.floor(y), max_y))
+end
+
+-- A place as it is kept: how far the bar's left end is from the middle of the screen and its top from the bottom,
+-- in UI units (hundredths), as xivbar's offsets are. So a bar holds its place beside xivbar on any screen and at any
+-- size, and bars with their left ends in line stay in line.
+function M.anchor(x, y, k, screen_w, screen_h)
+  local function units(v) return math.floor(v / k * 100 + 0.5) / 100 end
+  return { dx = units(x - screen_w / 2), dy = units(y - screen_h) }
+end
+
+-- The window pixels of a kept place on this screen.
+function M.anchored(a, k, screen_w, screen_h)
+  return math.floor(screen_w / 2 + a.dx * k + 0.5), math.floor(screen_h + a.dy * k + 0.5)
 end
 
 -- Where a bar starts until it is dragged or placed. The target bar starts in the middle of the screen, as xivbar

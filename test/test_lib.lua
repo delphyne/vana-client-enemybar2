@@ -109,6 +109,10 @@ return {
     T.equal({ layout.default("target", 600, 1, 1000, 600) }, { 195, 576 })
     -- A bar keeps clear of the edges by the widest theme's wing.
     T.equal({ layout.clamp(-5, -5, 100, 1, 800, 600) }, { 11, 0 })
+    -- A place is kept from the bottom middle in UI units, and comes back to the same pixel.
+    T.equal(layout.anchor(1535, 1930, 2.03, 3456, 2234), { dx = -95.07, dy = -149.75 })
+    T.equal({ layout.anchored({ dx = -95.07, dy = -149.75 }, 2.03, 3456, 2234) }, { 1535, 1930 })
+    T.equal({ layout.anchored({ dx = -100, dy = -150 }, 3, 6144, 3456) }, { 2772, 3006 })
     T.equal({ layout.clamp(5000, 5000, 100, 2, 800, 600) }, { 560, 552 })
   end,
 

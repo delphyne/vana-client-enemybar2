@@ -342,13 +342,13 @@ return {
     c.ctrl = true
     c.drag("target.grip", "drag_end", 13, -7)
     T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y }, { 660, 740 })
-    T.equal({ c.account.pos.target, c.saved }, { { x = 660, y = 740 }, 1 })
+    T.equal({ c.account.pos.target, c.saved }, { { dx = -300.0, dy = -340.0 }, 1 })
     c.ctrl = false
     -- The whole aggro stack moves with any of its bars.
     c.drag("aggro3.grip", "drag_start")
     c.drag("aggro3.grip", "drag_end", 100, 50)
     T.equal({ c.hud["aggro1.cap_l"].x, c.hud["aggro1.cap_l"].y, c.hud["aggro3.cap_l"].y }, { 450, 600, 654 })
-    T.equal(c.account.pos.aggro, { x = 450, y = 600 })
+    T.equal(c.account.pos.aggro, { dx = -510.0, dy = -480.0 })
   end,
 
   ["a drag outside setup mode does nothing"] = function()
@@ -360,11 +360,26 @@ return {
     T.equal({ c.hud["target.cap_l"].x, c.account.pos }, { 655, nil })
   end,
 
-  ["a saved place is used, and kept on the screen"] = function()
+  ["a place kept in pixels is used, kept on the screen, and turned into an anchor"] = function()
     local c = client({ account = { pos = { target = { x = 100, y = 200 }, subtarget = { x = 5000, y = 5000 } } } })
     c.frame()
     T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y }, { 100, 200 })
     T.equal({ c.hud["subtarget.cap_l"].x, c.hud["subtarget.cap_l"].y }, { 1920 - 320, 1080 - 24 })
+    T.equal({ c.account.pos, c.saved },
+      { { target = { dx = -860.0, dy = -880.0 }, subtarget = { dx = 640.0, dy = -24.0 } }, 1 })
+    c.frame()
+    T.equal(c.saved, 1)
+  end,
+
+  ["a place holds from the bottom middle on another screen, left ends in line"] = function()
+    local c = client({ account = { pos = { target = { dx = -230, dy = -100 }, subtarget = { dx = -230, dy = -140 } } } })
+    c.frame()
+    T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y, c.hud["subtarget.cap_l"].x }, { 730, 980, 730 })
+    c.screen = { width = 6144, height = 3456, ui_scale = 2.5 }
+    c.frame()
+    T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y }, { 3072 - 575, 3456 - 250 })
+    T.equal({ c.hud["subtarget.cap_l"].x, c.hud["subtarget.cap_l"].y }, { 3072 - 575, 3456 - 350 })
+    T.equal(c.saved, 0)
   end,
 
   ["set pos places bars; other settings give the line to type"] = function()
@@ -373,7 +388,7 @@ return {
     c.run("eb set pos t 300 400")
     T.equal(c.lines, { 'EnemyBar: "pos" updated for "target" bar' })
     c.frame()
-    T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y, c.account.pos.target }, { 300, 400, { x = 300, y = 400 } })
+    T.equal({ c.hud["target.cap_l"].x, c.hud["target.cap_l"].y, c.account.pos.target }, { 300, 400, { dx = -660.0, dy = -680.0 } })
     c.run("eb s width st 400")
     T.equal(c.lines, { 'EnemyBar: "width" is a setting of the mod: change it in the Mods window, or type',
       "EnemyBar:   /lua set enemybar2 subtarget_width 400" })
@@ -395,8 +410,8 @@ return {
     local c = client()
     c.run("eb help")
     T.equal(c.lines[1], "EnemyBar: Enemy Bar - Command List:")
-    T.equal(#c.lines, 9)
+    T.equal(#c.lines, 10)
     c.run("eb")
-    T.equal(#c.lines, 9)
+    T.equal(#c.lines, 10)
   end,
 }

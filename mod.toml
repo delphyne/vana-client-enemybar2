@@ -1,5 +1,5 @@
 name = "Enemy Bar"
-version = "0.2.0"
+version = "0.2.1"
 description = "A large HP bar for your target, with bars for the sub-target, a focus target and the monsters after your party: what each is using, who it is after, and what holds it (port of the Windower addon enemybar2, in the look of XIV Bar)."
 authors = ["delphyne", "mmckee, akaden (the Windower addon)", "Edeon (xivbar's art)"]
 # Reading the game's actions and drawing over the game need no permission.

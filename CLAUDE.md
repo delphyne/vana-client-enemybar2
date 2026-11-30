@@ -21,7 +21,10 @@
   keeping what it does). `img/themes/` is made by `tools/themes.py` from that repo's `themes/`: do not edit those
   images by hand, and keep the tool's columns and `THEMES` in `lib/layout.lua` in step. `lib/ease.lua` is xivbar's
   with `target` clamped; `LICENSE` carries xivbar's notice too.
-- A bar's place (`storage.account.pos`, `//eb set pos`) is the top left corner of an ffxiv frame; the fill starts 4
+- A bar's place is kept in `storage.account.pos` as `{ dx, dy }`: its left end from the middle of the screen and its
+  top from the bottom, in UI units times Size (`layout.anchor`), so it holds on any display (the user plays on two
+  and wants the bars' left ends in line, not each bar centred). `{ x, y }` entries are 0.2.0's window pixels, converted
+  on load. The place (`//eb set pos` takes window pixels) is the top left corner of an ffxiv frame; the fill starts 4
   in and 2 down in every theme, so changing the theme does not move the fills. A Width setting is the frame's
   (fill + 9); `init.lua` turns it into the fill's width, which is what `lib/layout.lua` works in. The target bar
   defaults to 460 wide and centred because the user wants it to span xivbar (frames at 11 to 470 of its 472) at the
