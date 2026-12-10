@@ -30,9 +30,8 @@ fills that slide to their value.
 The bars hide during cutscenes and NPC conversations. It asks for no permissions.
 
 > **The sub-target bar needs a client that tells mods what the sub-target cursor is on**: the `<st>` tag of
-> `game.entity_by_tag` and the player's `main_target` (the `lua-subtarget-tag` branch of
-> [delphyne/vana-client](https://github.com/delphyne/vana-client)). On a client without them the bar only appears in
-> setup mode; everything else works.
+> `game.entity_by_tag` and the player's `main_target`. Both are in vana-client now; on an older client without them
+> the bar only appears in setup mode, and everything else works.
 
 ## Commands
 

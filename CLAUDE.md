@@ -29,8 +29,8 @@
   (fill + 9); `init.lua` turns it into the fill's width, which is what `lib/layout.lua` works in. The target bar
   defaults to 460 wide and centred because the user wants it to span xivbar (frames at 11 to 470 of its 472) at the
   same Size.
-- The sub-target bar needs a client with `game.entity_by_tag("<st>")` and `game.player().main_target`: our fork's
-  `lua-subtarget-tag` branch (not upstream yet). Without them `subtarget()` in `init.lua` gives nil and the bar only
+- The sub-target bar needs a client with `game.entity_by_tag("<st>")` and `game.player().main_target`, both in
+  upstream vana-client now. On an older client without them `subtarget()` in `init.lua` gives nil and the bar only
   shows in setup mode. While the 3D sub-target prompt is up, the client's `game.target()` is the prompt's pick, so
   the target bar reads `main_target` then.
 - Nothing here has been seen in the game yet: the text sizes and places were worked out from the addons' numbers, not
